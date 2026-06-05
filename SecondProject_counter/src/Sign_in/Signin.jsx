@@ -81,6 +81,8 @@ export function Signin() {
       user.login === "yogesh" &&
       user.password === "123"
     ) {
+      // sessionStorage.setItem('token','MDIndia123')
+      const token =sessionStorage.getItem('token')
       setIsLoggedIn(true);
       setMessage(`Welcome ${user.login}`);
     } else {

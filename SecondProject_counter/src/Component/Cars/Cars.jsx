@@ -1,61 +1,8 @@
-// import { useState } from "react";
-// import Axios from "axios";
-
-// export function Cars() {
-//   const [cars, setCars] = useState([]);
-
-//   function getCars() {
-//     let url = "http://localhost:3000/cars";
-
-//     Axios.get(url)
-//       .then((res) => {
-//         setCars(res.data);
-//       })
-//       .catch((err) => {
-//         console.log(err);
-//       });
-//   }
-
-//   return (
-//     <div className="container mt-4">
-//       <h3>Cars Component</h3>
-
-//       <button className="btn btn-primary mb-3" onClick={getCars}>
-//         Display Cars
-//       </button>
-
-//       <table className="table table-bordered table-striped">
-//         <thead className="table-dark">
-//           <tr>
-//             <th>ID</th>
-//             <th>Make</th>
-//             <th>Model</th>
-//             <th>Variant</th>
-//           </tr>
-//         </thead>
-
-//         <tbody>
-//           {cars.map((car, index) => (
-//             <tr key={car.id || index}>
-//               <td>{car.id}</td>
-//               <td>{car.make}</td>
-//               <td>{car.model}</td>
-//               <td>{car.variant}</td>
-//             </tr>
-//           ))}
-//         </tbody>
-//       </table>
-//     </div>
-//   );
-// }
-
-import { useState } from "react";
-import Axios from "axios";
+import { useEffect, useState } from "react";
+import { getCars, addCar, deleteCar, updateCar } from "../../services/carService";
 
 export function Cars() {
   const [cars, setCars] = useState([]);
-
-  // new car state
   const [newCar, setNewCar] = useState({
     id: "",
     make: "",
@@ -63,12 +10,24 @@ export function Cars() {
     variant: "",
   });
 
-  function getCars() {
-    Axios.get("http://localhost:3000/cars")
+  const [editCar, setEditCar] = useState(null);
+
+  // =====================
+  // LOAD DATA
+  // =====================
+  useEffect(() => {
+    loadCars();
+  }, []);
+
+  function loadCars() {
+    getCars()
       .then((res) => setCars(res.data))
       .catch((err) => console.log(err));
   }
 
+  // =====================
+  // INPUT CHANGE
+  // =====================
   function handleChange(e) {
     setNewCar({
       ...newCar,
@@ -76,110 +35,182 @@ export function Cars() {
     });
   }
 
-  function insertCar() {
-    // UI update (local)
-    setCars([...cars, newCar]);
-
-    // backend insert (optional)
-    Axios.post("http://localhost:3000/cars", newCar)
-      .then(() => alert("Car Added"))
+  // =====================
+  // ADD CAR
+  // =====================
+  function handleAdd() {
+    addCar(newCar)
+      .then(() => {
+        setCars([...cars, newCar]);
+        setNewCar({ id: "", make: "", model: "", variant: "" });
+      })
       .catch((err) => console.log(err));
+  }
 
-    // clear form
-    setNewCar({
-      id: "",
-      make: "",
-      model: "",
-      variant: "",
-    });
+  // =====================
+  // DELETE CAR
+  // =====================
+  function handleDelete(id) {
+    deleteCar(id)
+      .then(() => {
+        setCars(cars.filter((c) => c.id !== id));
+      })
+      .catch((err) => console.log(err));
+  }
+
+  // =====================
+  // EDIT
+  // =====================
+  function handleEdit(car) {
+    setEditCar(car);
+  }
+
+  // =====================
+  // UPDATE
+  // =====================
+  function handleUpdate() {
+    updateCar(editCar)
+      .then(() => {
+        setCars(
+          cars.map((c) =>
+            c.id === editCar.id ? editCar : c
+          )
+        );
+        setEditCar(null);
+      })
+      .catch((err) => console.log(err));
   }
 
   return (
     <div className="container mt-4">
-      <h3>Cars Component</h3>
 
-      <button className="btn btn-primary mb-3" onClick={getCars}>
-        Load Cars
-      </button>
+      <h3 className="mb-3">Cars Card UI (Service Based)</h3>
 
-      <table className="table table-bordered table-striped">
-        <thead className="table-dark">
-          <tr>
-            <th>ID</th>
-            <th>Make</th>
-            <th>Model</th>
-            <th>Variant</th>
-          </tr>
-        </thead>
+      {/* ================= CARDS ================= */}
+      <div className="row">
+        {cars.map((car) => (
+          <div className="col-md-4 mb-3" key={car.id}>
+            <div className="card shadow p-3">
 
-        <tbody>
-          {/* Existing Cars */}
-          {cars.map((car, index) => (
-            <tr key={car.id || index}>
-              <td>{car.id}</td>
-              <td>{car.make}</td>
-              <td>{car.model}</td>
-              <td>{car.variant}</td>
-            </tr>
-          ))}
+              <h5>{car.make}</h5>
+              <p>{car.model}</p>
+              <p>{car.variant}</p>
 
-          {/* INSERT ROW */}
-          <tr>
-            <td>
-              <input
-                type="text"
-                className="form-control"
-                name="id"
-                value={newCar.id}
-                onChange={handleChange}
-                placeholder="ID"
-              />
-            </td>
-
-            <td>
-              <input
-                type="text"
-                className="form-control"
-                name="make"
-                value={newCar.make}
-                onChange={handleChange}
-                placeholder="Make"
-              />
-            </td>
-
-            <td>
-              <input
-                type="text"
-                className="form-control"
-                name="model"
-                value={newCar.model}
-                onChange={handleChange}
-                placeholder="Model"
-              />
-            </td>
-
-            <td>
-              <div className="d-flex gap-2">
-                <input
-                  type="text"
-                  className="form-control"
-                  name="variant"
-                  value={newCar.variant}
-                  onChange={handleChange}
-                  placeholder="Variant"
-                />
+              <div className="d-flex justify-content-between">
 
                 <button
-                  className="btn btn-success"
-                  onClick={insertCar}
+                  className="btn btn-warning btn-sm"
+                  onClick={() => handleEdit(car)}
                 >
-                  Add
+                  <i className="bi bi-pencil-square"></i> Edit
                 </button>
+
+                <button
+                  className="btn btn-danger btn-sm"
+                  onClick={() => handleDelete(car.id)}
+                >
+                  <i className="bi bi-trash"></i> Delete
+                </button>
+
               </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ================= ADD FORM ================= */}
+      <div className="card p-3 mt-4">
+        <h5>Add Car</h5>
+
+        <div className="row">
+          <div className="col">
+            <input
+              className="form-control"
+              name="id"
+              value={newCar.id}
+              onChange={handleChange}
+              placeholder="ID"
+            />
+          </div>
+
+          <div className="col">
+            <input
+              className="form-control"
+              name="make"
+              value={newCar.make}
+              onChange={handleChange}
+              placeholder="Make"
+            />
+          </div>
+
+          <div className="col">
+            <input
+              className="form-control"
+              name="model"
+              value={newCar.model}
+              onChange={handleChange}
+              placeholder="Model"
+            />
+          </div>
+
+          <div className="col">
+            <input
+              className="form-control"
+              name="variant"
+              value={newCar.variant}
+              onChange={handleChange}
+              placeholder="Variant"
+            />
+          </div>
+
+          <div className="col">
+            <button
+              className="btn btn-success w-100"
+              onClick={handleAdd}
+            >
+              Add
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ================= EDIT FORM ================= */}
+      {editCar && (
+        <div className="card p-3 mt-4">
+          <h5>Edit Car</h5>
+
+          <input
+            className="form-control mb-2"
+            value={editCar.make}
+            onChange={(e) =>
+              setEditCar({ ...editCar, make: e.target.value })
+            }
+          />
+
+          <input
+            className="form-control mb-2"
+            value={editCar.model}
+            onChange={(e) =>
+              setEditCar({ ...editCar, model: e.target.value })
+            }
+          />
+
+          <input
+            className="form-control mb-2"
+            value={editCar.variant}
+            onChange={(e) =>
+              setEditCar({ ...editCar, variant: e.target.value })
+            }
+          />
+
+          <button
+            className="btn btn-primary"
+            onClick={handleUpdate}
+          >
+            Update
+          </button>
+        </div>
+      )}
     </div>
   );
 }
